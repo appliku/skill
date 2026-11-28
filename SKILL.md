@@ -347,8 +347,12 @@ appliku apps move plan    --team <team_path> --app <id> --to <server id or name>
   stops at the switch and is removed after the finish), warnings and
   refusals. Not available yet (a refusal): datastores on more than one
   node, Appliku volumes, a static site, another CPU architecture.
-- The load balancer of the cluster forwards the visitors to the new server
-  until the DNS records of the custom domains name the new server.
+- The move copies each certificate that is valid on the load balancer for at
+  least 7 more days. The load balancer forwards these names to the new server
+  until their DNS records name the new server (at the latest 30 days after the
+  finish). A custom domain with no such certificate is not forwarded: its DNS
+  record must name the new server; the new server then gets its certificate.
+  A disabled default subdomain stays disabled.
 - In the hold the old copy is the stopped stack on the cluster and the
   stopped datastore folders on the node. The rollback (`--accept-data-loss`
   when data was written on the new server) starts them again; the finish
