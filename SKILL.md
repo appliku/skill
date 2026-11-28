@@ -206,6 +206,11 @@ appliku apps move remove-kept-copy --team <team_path> --app <id> --move <move_id
 - After the switch the move is in a hold (7 days): `rollback` moves the app back
   and loses the data written on the new server since the move; `finish` ends the
   hold early. Both are user decisions: ask first.
+- After a failed or cancelled move, the staged copy on the new server can
+  refuse a new plan to that server (`target_leftover`; the text names the
+  move). `cleanup-now --move <that move>` removes the recorded copies and
+  folders of that move that can be removed now (a kept copy stays); make the
+  new plan after the removal. It cannot be undone: ask the user first.
 - `cancel`, `finish`, `rollback`, `remove-forwarders`, `cleanup-now`,
   `abandon`, `start-old-copy` and `remove-kept-copy` need `--move`; `status`,
   `retry` and `confirm-downtime` use the newest move without it. `status` prints
