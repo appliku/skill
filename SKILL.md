@@ -326,6 +326,37 @@ appliku apps move recover-without-stop-proof --team <team_path> --app <id> --mov
   shared-database risk applies (the prompt or `--yes` accepts it). Ask the
   user first.
 
+**Move from a cluster to a server** (appliku#455 P2-C; backend on advanced,
+CLI 0.13.0). An application on a cluster can move to a standalone server of
+the team with the same `plan --to <server>` command, when Appliku enables the
+move to and from a cluster for the team (else the plan answers "Only an
+application in server mode can move to another server."). `targets` then
+lists the servers with the refusals of this kind of move (a cluster node, a
+server with the host nginx, ...).
+
+```bash
+appliku apps move targets --team <team_path> --app <id>
+appliku apps move plan    --team <team_path> --app <id> --to <server id or name> --wait
+# confirm, status, finish, rollback, cleanup-now, start-old-copy, remove-kept-copy, abandon: as above
+```
+
+- The plan shows "From: cluster <name>", each datastore ("moves to the new
+  server" for a datastore on a node of the cluster, "stays on its server"
+  for one on another standalone server), the server changes (replicas
+  become 1 container, cron jobs run on the server, the stack on the cluster
+  stops at the switch and is removed after the finish), warnings and
+  refusals. Not available yet (a refusal): datastores on more than one
+  node, Appliku volumes, a static site, another CPU architecture.
+- The load balancer of the cluster forwards the visitors to the new server
+  until the DNS records of the custom domains name the new server.
+- In the hold the old copy is the stopped stack on the cluster and the
+  stopped datastore folders on the node. The rollback (`--accept-data-loss`
+  when data was written on the new server) starts them again; the finish
+  removes them. A kept copy prints its text, for example "the stopped stack
+  on the cluster". `retry` and `remove-forwarders` are not available for
+  this kind of move: Appliku retries a failed step by itself, and the
+  forwarders end by the normal rule.
+
 ### config
 
 Heroku-style environment variables (`heroku config` / `config:get` / `config:set` / `config:unset`).
