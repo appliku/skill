@@ -346,7 +346,13 @@ appliku apps move plan    --team <team_path> --app <id> --to <server id or name>
   become 1 container, cron jobs run on the server, the stack on the cluster
   stops at the switch and is removed after the finish), warnings and
   refusals. Not available yet (a refusal): datastores on more than one
-  node, Appliku volumes, a static site, another CPU architecture.
+  node, Appliku volumes, another CPU architecture (a static site: any
+  architecture), a static site with a datastore on a node or larger than
+  2 GB.
+- A static site: the move copies its published files from the load
+  balancer to the new server before the switch (nothing stops). In the hold
+  the kept copy is "the static site files on the load balancer"; the
+  rollback serves them from the load balancer again, the finish removes them.
 - The move copies each certificate that is valid on the load balancer for at
   least 7 more days. The load balancer forwards these names to the new server
   until their DNS records name the new server (at the latest 30 days after the
