@@ -347,8 +347,10 @@ appliku apps move plan    --team <team_path> --app <id> --to <server id or name>
   stops at the switch and is removed after the finish), warnings and
   refusals. Not available yet (a refusal): datastores on more than one
   node, Appliku volumes, another CPU architecture (a static site: any
-  architecture), a static site with a datastore on a node or larger than
-  2 GB.
+  architecture), a static site with a datastore on a node, larger than
+  2 GB, with services on the cluster (contact support) or with a size that
+  could not be read (make a new plan); a static site with an absolute link,
+  a link out of the site, a loop of links or a special file.
 - A static site: the move copies its published files from the load
   balancer to the new server before the switch (nothing stops). In the hold
   the kept copy is "the static site files on the load balancer"; the
