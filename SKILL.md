@@ -438,8 +438,14 @@ example another action runs on the datastore: wait; or contact support).
 
 ```bash
 appliku volumes list   --team <team_path> --app <id>
-appliku volumes delete --team <team_path> --app <id> --id <volume_id>
+appliku volumes delete --team <team_path> --app <id> --id <volume_id> --confirm <volume_name>
 ```
+
+A volume delete also requests the delete of the volume's files on the server
+(appliku#570). `--confirm <volume_name>` is required in a non-interactive shell
+(without it the CLI asks for the name). The files are deleted when the safety
+checks pass, usually after the next deploy or restart; the Volumes tab of the
+dashboard shows the result ("Files of deleted volumes").
 
 ### crons
 
