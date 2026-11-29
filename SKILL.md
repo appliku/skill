@@ -601,7 +601,9 @@ result = client.domains.check_dns("my-team", app_id=42, domain="example.com")
 ```python
 client.datastores.list("my-team", app_id=42)
 client.datastores.get("my-team", app_id=42, datastore_id=5)
-client.datastores.create("my-team", app_id=42, name="mydb", kind="postgresql")
+# store_type takes the enum StoreTypeEnum (for example "postgresql_17", "redis_7"); a plain string fails
+from appliku._generated.models.store_type_enum import StoreTypeEnum
+client.datastores.create("my-team", app_id=42, name="mydb", store_type=StoreTypeEnum("postgresql_17"))
 client.datastores.start("my-team", app_id=42, datastore_id=5)
 client.datastores.stop("my-team", app_id=42, datastore_id=5)
 client.datastores.restart("my-team", app_id=42, datastore_id=5)
@@ -663,16 +665,20 @@ Never accept unmoved mounts for the user: their data stays on the old server.
 
 ```python
 client.volumes.list("my-team", app_id=42)
-client.volumes.create("my-team", app_id=42, name="uploads", mount_path="/app/uploads")
-client.volumes.update("my-team", app_id=42, volume_id=3, mount_path="/app/media")
-client.volumes.delete("my-team", app_id=42, volume_id=3)
+client.volumes.create("my-team", app_id=42, name="uploads", container_path="/app/uploads",
+                      url="/uploads/", environment_variable="UPLOADS")  # url, environment_variable: optional
+# environment_variable="UPLOADS" gives UPLOADS_ROOT (container_path) and UPLOADS_URL (url) to the app
+client.volumes.update("my-team", app_id=42, volume_id=3, container_path="/app/media")
+# confirm_name (the volume name) is required; the delete also deletes the files of the volume on the server
+client.volumes.delete("my-team", app_id=42, volume_id=3, confirm_name="uploads")
 ```
 
 ### cron_jobs
 
 ```python
 client.cron_jobs.list("my-team", app_id=42)
-client.cron_jobs.create("my-team", app_id=42, schedule="0 * * * *", command="python manage.py clearsessions")
+client.cron_jobs.create("my-team", app_id=42, name="clearsessions", schedule="0 * * * *",
+                        command="python manage.py clearsessions")
 client.cron_jobs.update("my-team", app_id=42, cron_id=8, schedule="30 2 * * *")
 client.cron_jobs.delete("my-team", app_id=42, cron_id=8)
 ```
@@ -716,7 +722,9 @@ client.invites.delete("my-team", invite_id=4)
 
 ```python
 client.migrations.list("my-team")
-client.migrations.run("my-team", app_id=42, command="python manage.py migrate")
+# A migration copies a PostgreSQL database (pg_dump source | psql target) on a server of the team.
+# It is not a Django migration. The target database must be empty.
+client.migrations.run("my-team", source="<source database URL>", target="<target database URL>", server=10)
 client.migrations.logs("my-team", migration_id=99)
 ```
 
