@@ -603,7 +603,8 @@ client.datastores.list("my-team", app_id=42)
 client.datastores.get("my-team", app_id=42, datastore_id=5)
 # store_type takes the enum StoreTypeEnum (for example "postgresql_17", "redis_7"); a plain string fails
 from appliku._generated.models.store_type_enum import StoreTypeEnum
-client.datastores.create("my-team", app_id=42, name="mydb", store_type=StoreTypeEnum("postgresql_17"))
+# server (a server of the team) is required
+client.datastores.create("my-team", app_id=42, name="mydb", store_type=StoreTypeEnum("postgresql_17"), server=10)
 client.datastores.start("my-team", app_id=42, datastore_id=5)
 client.datastores.stop("my-team", app_id=42, datastore_id=5)
 client.datastores.restart("my-team", app_id=42, datastore_id=5)
@@ -722,8 +723,9 @@ client.invites.delete("my-team", invite_id=4)
 
 ```python
 client.migrations.list("my-team")
-# A migration copies a PostgreSQL database (pg_dump source | psql target) on a server of the team.
-# It is not a Django migration. The target database must be empty.
+# A migration copies a PostgreSQL database (pg_dump source | psql target) in a container on the given
+# server; both database URLs must work from that server. It is not a Django migration.
+# The target database must be empty.
 client.migrations.run("my-team", source="<source database URL>", target="<target database URL>", server=10)
 client.migrations.logs("my-team", migration_id=99)
 ```
