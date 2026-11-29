@@ -326,7 +326,7 @@ appliku apps move recover-without-stop-proof --team <team_path> --app <id> --mov
   shared-database risk applies (the prompt or `--yes` accepts it). Ask the
   user first.
 
-**Move from a cluster to a server** (appliku#455 P2-C; backend on advanced,
+**Move from a cluster to a server** (appliku#455 P2-C;
 CLI 0.13.0). An application on a cluster can move to a standalone server of
 the team with the same `plan --to <server>` command, when Appliku enables the
 move to and from a cluster for the team (else the plan answers "Only an
