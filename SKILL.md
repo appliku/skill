@@ -454,6 +454,12 @@ appliku crons list   --team <team_path> --app <id>
 appliku crons delete --team <team_path> --app <id> --id <cron_id>
 ```
 
+`crons logs` (CLI 0.9.0+) needs a token with Applications: Read and
+Environment Variables: Read: a run log can contain env var values. Without
+Environment Variables: Read, the API returns 403 `Token lacks permission:
+env_vars:read`; show it to the user. The same grant is necessary to run a
+one-off command, to create a cron job and to change its command.
+
 ### clusters
 
 ```bash
