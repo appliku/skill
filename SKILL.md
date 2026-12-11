@@ -434,6 +434,28 @@ do not change); it is the fix for these two problems, not for a slow database or
 a wrong password. A 409 refuses the redeploy: show its text to the user (for
 example another action runs on the datastore: wait; or contact support).
 
+### basic-auth (0.16.0)
+
+HTTP basic auth in nginx for every hostname of an app. A change does not deploy; Appliku applies it to nginx in the background. `--wait` waits for `active` / `inactive` / `failed`; exit code 1 on `failed` or on `pending` at the timeout.
+
+```bash
+appliku basic-auth show    --team <team_path> --app <id>          # settings, users, state, warnings
+appliku basic-auth users add --team <team_path> --app <id> -u alice --generate   # password shown once
+printf '%s\n' "$PASS" | appliku basic-auth users add --team <team_path> --app <id> -u bob --password-stdin
+appliku basic-auth enable  --team <team_path> --app <id> --wait
+appliku basic-auth set-excluded-paths /hooks /health --team <team_path> --app <id>   # --clear to empty
+appliku basic-auth set-allowed-ips "<public IPv4>/32" --team <team_path> --app <id>  # --clear to empty
+appliku basic-auth set-allow-options --on --team <team_path> --app <id>
+appliku basic-auth users password --team <team_path> --app <id> -u alice --generate
+appliku basic-auth users delete   --team <team_path> --app <id> -u bob --yes
+appliku basic-auth apply   --team <team_path> --app <id>          # apply again after "failed"
+appliku basic-auth disable --team <team_path> --app <id>
+```
+
+- Never put a password in a command argument: use `--generate` or `--password-stdin`.
+- The IP allow list takes public IPv4 only. IPv6 entries and networks that contain private or reserved ranges are refused; IPv6 visitors always need the password. Not for cluster apps or with "Only allow requests from Cloudflare".
+- "Turn on" is refused with a direct web port, on a server with host nginx, without users, or with a custom nginx config problem. Custom config `include`: only `mime.types`, `fastcgi_params`, `uwsgi_params`, `scgi_params`.
+
 ### volumes
 
 ```bash
@@ -661,6 +683,20 @@ client.moves.logs("my-team", 42, move.id, after=None)
 ```
 
 Never accept unmoved mounts for the user: their data stays on the old server.
+
+### basic_auth (0.16.0)
+
+```python
+ba = client.basic_auth.get("my-team", app_id=42)   # settings, users, apply_state, warnings, platform_enabled
+result = client.basic_auth.add_user("my-team", app_id=42, username="alice", generate_password=True)
+print(result.password)                               # shown once
+client.basic_auth.set_password("my-team", app_id=42, user_id=3, generate_password=True)
+client.basic_auth.delete_user("my-team", app_id=42, user_id=3)
+client.basic_auth.update("my-team", app_id=42, excluded_paths=["/hooks"], allowed_ips=[], allow_options=False)
+client.basic_auth.enable("my-team", app_id=42)       # or disable()
+client.basic_auth.apply("my-team", app_id=42)
+ba = client.basic_auth.wait("my-team", app_id=42, timeout=300)  # until not "pending"
+```
 
 ### volumes
 
