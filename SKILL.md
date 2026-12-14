@@ -423,7 +423,8 @@ appliku domains issue      --team <team_path> --app <id> --id <domain_id>
 
 `domains create` of a `*.` name prints the `_acme-challenge` CNAME record to
 create; the `*.<base>` A record points to the server IP (`dns-status` shows
-it). `domains issue` answers `kind` `issue` (new certificate) or `activate`
+it). Appliku starts the certificate automatically when the CNAME record is
+correct (`domains get` shows the next check); `domains issue` starts it at once and answers `kind` `issue` (new certificate) or `activate`
 (install the last one again); a refusal is a `ConflictError` (409) or a
 `ValidationError` (400) with the API text (an order runs, a limit, the
 certificate is not due). `domains list` / `get` show `wildcard_state`
