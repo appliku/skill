@@ -93,7 +93,12 @@ appliku whoami
 ```bash
 appliku teams list
 appliku teams get <team_path>
+appliku teams check-credentials <aws|digitalocean|hetzner> --team <team_path>   # CLI 0.18.0
 ```
+
+`teams check-credentials` (owners and admins; changes nothing) tells if the saved
+cloud credential is valid, and what it can read and change (servers, DNS). Exit 1:
+not valid, not saved, or "The credential check is not available now." (the feature is off).
 
 `teams get` returns the same fields whatever your membership level, but values you
 are not entitled to read come back as `null`. Admins see `null` for the billing
@@ -432,6 +437,37 @@ certificate is not due). `domains list` / `get` show `wildcard_state`
 SDK: `client.domains.dns_status(team, app_id, domain_id)` and
 `client.domains.issue(team, app_id, domain_id)`.
 
+#### DNS management (CLI 0.18.0)
+
+Appliku can write the A record (and the `_acme-challenge` CNAME of a wildcard) at
+Hetzner, DigitalOcean or AWS Route 53 with the team's cloud credential. Off by default
+for each domain.
+
+```bash
+appliku domains dns preview     --team <team_path> --app <id> --domain shop.example.com   # changes nothing; exit 1 = not possible
+appliku domains create          --team <team_path> --app <id> --domain shop.example.com --manage-dns
+appliku domains dns manage      --team <team_path> --app <id> --id <domain_id>   # for an added domain
+appliku domains dns status      --team <team_path> --app <id> --id <domain_id>
+appliku domains dns check-again --team <team_path> --app <id> --id <domain_id>   # after a corrected error, or to find an outside change now
+appliku domains dns update-now  --team <team_path> --app <id> --id <domain_id>   # do not wait for a deployment or certificate
+appliku domains dns take-over   --team <team_path> --app <id> --id <domain_id>   # after a conflict
+appliku domains dns stop        --team <team_path> --app <id> --id <domain_id> --keep-records   # or --delete-records
+```
+
+- **Run `dns preview` first and show the user the records that Appliku replaces.**
+  `--yes` (on `create --manage-dns`, `manage`, `take-over`, `stop --delete-records`)
+  accepts the replacement or the delete without a question, AAAA records included:
+  use it only after the user agreed. When stdin is closed and `--yes` is not
+  there, the command stops and changes nothing when it must ask. Never pipe `y` into it.
+- States: `pending`, `waiting_dns`, `ok`, `absent`, `conflict` (changed outside Appliku:
+  ask the user, then `take-over`), `error` (read the text, correct it, `check-again`).
+- A new name can answer "not found" for up to 30 minutes (DigitalOcean): wait, do not
+  delete and add it again.
+- In a move, the record can wait for the certificate on the new place. `update-now`
+  then breaks HTTPS until the certificate is ready: ask the user first.
+- `domains dns-status` (hyphen) is the check of the manual records of a wildcard domain,
+  not a DNS management command.
+
 ### datastores
 
 ```bash
@@ -631,6 +667,11 @@ client.domains.list("my-team", app_id=42)
 client.domains.get("my-team", app_id=42, domain_id=7)
 client.domains.create("my-team", app_id=42, domain="example.com")
 client.domains.delete("my-team", app_id=42, domain_id=7)
+# DNS management (0.18.0)
+preview = client.domains.dns_preview("my-team", app_id=42, domain="shop.example.com")  # .available, .existing
+client.domains.dns_manage("my-team", app_id=42, domain_id=7, takeover_hash=preview.takeover_hash)
+client.domains.dns_check_again("my-team", app_id=42, domain_id=7)
+client.domains.dns_stop("my-team", app_id=42, domain_id=7, records="keep")  # or "delete"
 result = client.domains.check_dns("my-team", app_id=42, domain="example.com")
 ```
 
