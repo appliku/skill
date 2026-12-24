@@ -148,6 +148,12 @@ appliku apps logs --team <team_path> --app <id> --process web --process celery -
 # Nginx / load balancer logs
 appliku apps nginx-logs         --team <team_path> --app <id> --domain example.com --tail 100
 appliku apps load-balancer-logs --team <team_path> --app <id> --domain example.com --tail 100
+
+# Delete an application (CLI 0.19.0). It deletes its databases and the files of
+# its volumes; it cannot be undone. Ask the user first. A non-interactive shell
+# must pass --confirm with the exact application name (a wrong name: exit 2,
+# nothing sent). The teardown runs in the background; the command does not wait.
+appliku apps delete --team <team_path> --app <id> --confirm <app name> [-o json]
 ```
 
 Each create command accepts `--static-site` and `--output table|json`. Custom
@@ -167,7 +173,8 @@ target from there rather than guessing an ID:
 ```bash
 appliku servers list  --team <team_path>                 # Ready column
 appliku clusters list --team <team_path>                 # Ready column
-appliku servers list  --team <team_path> --output json | jq '[.[] | select(.ready)]'
+appliku servers list  --team <team_path> --output json \
+  | jq '[.[] | select(.ready and .cluster == null and (.is_inaccessible | not))]'
 ```
 
 A server is ready when it is active and its setup finished. A cluster is ready
@@ -410,7 +417,23 @@ appliku config unset A B --team <team_path> --app <id>         # missing names: 
 appliku deployments list   --team <team_path> --app <id>
 appliku deployments latest --team <team_path> --app <id>
 appliku deployments logs   --team <team_path> --id <deployment_id>
+# CLI 0.19.0: one deployment, and wait for exactly that one
+appliku deployments get    --team <team_path> --app <id> --id <deployment_id>
+appliku deployments wait   --team <team_path> --app <id> --id <deployment_id> \
+  [--timeout 7500] [--interval 5] [-o json]
 ```
+
+`wait` only reads (it never aborts or starts a deployment). Exit codes: 0
+Finished; 1 Failed, Timed Out, Aborted, `superseded` (a newer deployment
+aborted it in the queue) or an unknown end status; 3 `--timeout` ended and it
+still runs; 4 the CLI could not read it (API/network error, no token, wrong id);
+130 Ctrl-C; 2 usage. `-o json` prints exactly one object on stdout (`result`,
+`deployment_id`, `app_id`, `number`, `kind`, `status`, `stage`, `git_commit`,
+`error_message`, `cron_update_pending`, `error`, `waited_seconds`); progress is
+on stderr. The timeout counts the time in the queue too. Exit 0 means the
+deployment finished, not that the app is healthy. Wait for the id that
+`apps deploy` / `apps restart` returned, not for `latest` (another push can
+start a newer deployment). For a move use `apps move status --follow`.
 
 ### domains
 
@@ -544,8 +567,14 @@ appliku clusters delete --team <team_path> --id <cluster_id>
 ### servers
 
 ```bash
-appliku servers list --team <team_path>
-appliku servers get  --team <team_path> --id <server_id>
+# Columns (0.19.0): id, alias, ip, provider, status ("(unreachable)" when
+# Appliku cannot reach it), setup, cluster ("name (id) roles" or "-"), ready.
+# Deleted servers are hidden (a stderr line gives the count); --all shows them.
+# -o json adds status, setup_status_text, setup_phase, cluster, cluster_name,
+# the cluster role flags, cluster_join_status, is_inaccessible, apps_count,
+# databases_count and ip_address.
+appliku servers list --team <team_path> [--all]
+appliku servers get  --team <team_path> --id <server_id>   # also a deleted server
 
 # Hetzner Cloud server provisioning (requires the team to have a stored
 # Hetzner Cloud token, configured in the dashboard under Team Settings ->
@@ -658,6 +687,10 @@ client.deployments.list("my-team", app_id=42)
 client.deployments.get("my-team", app_id=42, deployment_id=1234)
 client.deployments.latest("my-team", app_id=42)
 client.deployments.logs("my-team", deployment_id=1234)
+# 0.19.0: wait for one deployment; returns the raw dict of the terminal read
+# (check d["status"] == "Finished"). Raises DeploymentWaitTimeout (still runs at
+# the timeout) or DeploymentWaitError (cannot read it); both have .last.
+d = client.deployments.wait("my-team", app_id=42, deployment_id=1234, timeout=7500)
 ```
 
 ### domains
@@ -869,6 +902,16 @@ Every exception has `status_code`, `response` (the body), `code` (the body's
 plan, `refusals` and `warnings`.
 
 ## Common Workflows
+
+### Deploy and wait for the result (CLI 0.19.0)
+
+```bash
+set -euo pipefail
+id=$(appliku apps deploy -t my-team -a 42 -o json | jq -er '.[0].deployment_id')
+appliku deployments wait -t my-team -a 42 --id "$id" -o json   # exit 0 only for Finished
+```
+
+A token needs `deployments` create (deploy) and read (wait).
 
 ### Find an app and check its latest deployment
 
