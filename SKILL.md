@@ -595,8 +595,9 @@ appliku servers upcloud-info   --team <team_path> --show zones
 appliku servers upcloud-info   --team <team_path> [--zone de-fra1] [--family Starter|Premium]
 appliku servers create-upcloud --team <team_path> \
   --zone de-fra1 --plan STARTER-1xCPU-1GB [--cluster <cluster_id>]
-# --cluster needs a backend with UpCloud cluster nodes; on an older backend
-# the server is created standalone and the command exits 1 with a message.
+# --cluster needs a backend with UpCloud cluster nodes. The CLI reads the
+# public API schema first; on an older backend it stops with "This Appliku
+# version cannot add UpCloud servers to a cluster yet. No server was created."
 ```
 
 ### invites
