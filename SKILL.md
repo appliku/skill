@@ -494,7 +494,7 @@ appliku domains dns stop        --team <team_path> --app <id> --id <domain_id> -
 ### datastores
 
 ```bash
-appliku datastores list    --team <team_path> --app <id>
+appliku datastores list    --team <team_path> --app <id> [--all]
 appliku datastores start   --team <team_path> --app <id> --id <datastore_id>
 appliku datastores stop    --team <team_path> --app <id> --id <datastore_id>
 appliku datastores restart --team <team_path> --app <id> --id <datastore_id>
@@ -502,7 +502,9 @@ appliku datastores redeploy --team <team_path> --app <id> --id <datastore_id> [-
 appliku datastores delete  --team <team_path> --app <id> --id <datastore_id>
 ```
 
-`datastores list` has a `problem` column: `failed` (the last deployment failed)
+`datastores list` hides deleted datastores (also in `-o json`); `--all` shows
+them, and the JSON has `is_deleted`, `kind`, `server`, `is_cluster_datastore`,
+`cluster_id`, `is_default` (CLI 0.21.0). `datastores list` has a `problem` column: `failed` (the last deployment failed)
 or `stuck` (no result after 15 minutes). `datastores redeploy` deploys the
 datastore again with its saved settings (data, user, password and app env vars
 do not change); it is the fix for these two problems, not for a slow database or
@@ -648,7 +650,12 @@ from appliku import Appliku
 
 client = Appliku()                     # uses APPLIKU_TOKEN or config file
 client = Appliku(token="YOUR_TOKEN")   # explicit token
+client = Appliku(timeout=300)          # request timeout (default: connect 10 s, read 150 s)
 ```
+
+A request that times out raises `httpx.TimeoutException` (CLI: "did not answer
+in time"). After a timeout of a change (start, delete, create), check the
+result before you send it again (CLI/SDK 0.21.0).
 
 ### apps
 
