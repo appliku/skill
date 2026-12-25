@@ -852,6 +852,8 @@ client.servers.create_hetzner_cloud(
 # UpCloud provisioning (CLI 0.20.0). Requires a stored UpCloud API token.
 info = client.servers.get_upcloud_info("my-team")   # zones, plans, prices_known
 client.servers.create_upcloud("my-team", zone="de-fra1", plan="STARTER-1xCPU-1GB", cluster=None)
+# cluster=<id>: checks the API schema first; on an older backend it raises
+# ValidationError and creates nothing. No read after the create.
 ```
 
 ### invites
