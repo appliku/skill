@@ -585,6 +585,18 @@ appliku servers hetzner-info   --team <team_path> --show server-types \
 appliku servers create-hetzner --team <team_path> \
   --location nbg1 --server-type cax11 \
   [--enable-backups] [--cluster <cluster_id>]
+
+# UpCloud server provisioning (CLI 0.20.0; requires a stored UpCloud API
+# token: Team Settings -> Cloud Providers -> UpCloud API). Zones, plans and
+# estimated monthly prices (no currency) come live from UpCloud. Appliku
+# cannot stop or delete UpCloud servers: delete them in the UpCloud Hub with
+# their storage devices.
+appliku servers upcloud-info   --team <team_path> --show zones
+appliku servers upcloud-info   --team <team_path> [--zone de-fra1] [--family Starter|Premium]
+appliku servers create-upcloud --team <team_path> \
+  --zone de-fra1 --plan STARTER-1xCPU-1GB [--cluster <cluster_id>]
+# --cluster needs a backend with UpCloud cluster nodes; on an older backend
+# the server is created standalone and the command exits 1 with a message.
 ```
 
 ### invites
@@ -835,6 +847,10 @@ client.servers.create_hetzner_cloud(
     hetzner_backups_enabled=False,
     cluster=None,
 )
+
+# UpCloud provisioning (CLI 0.20.0). Requires a stored UpCloud API token.
+info = client.servers.get_upcloud_info("my-team")   # zones, plans, prices_known
+client.servers.create_upcloud("my-team", zone="de-fra1", plan="STARTER-1xCPU-1GB", cluster=None)
 ```
 
 ### invites
