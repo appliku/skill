@@ -434,7 +434,8 @@ still runs; 4 the CLI could not read it (API/network error, no token, wrong id);
 `error_message`, `cron_update_pending`, `domain_failures`, `error`,
 `waited_seconds`); progress is on stderr. `domain_failures` (CLI 0.22.0) lists
 `{"name", "steps"}` of the domains whose configuration failed; it does not
-change the result or exit code (the table output prints a warning on stderr). The timeout counts the time in the queue too. Exit 0 means the
+change the result or exit code (the table output prints a warning on stderr).
+`deployments get` has the same key and warning. The timeout counts the time in the queue too. Exit 0 means the
 deployment finished, not that the app is healthy. Wait for the id that
 `apps deploy` / `apps restart` returned, not for `latest` (another push can
 start a newer deployment). For a move use `apps move status --follow`.
@@ -608,7 +609,7 @@ appliku servers create-upcloud --team <team_path> \
 # Server SSH keys (CLI 0.22.0): keys of ONE server, not account keys
 # (`appliku ssh-keys`). Appliku writes the whole authorized_keys file of the
 # app user and the privileged user: a line it does not manage is removed at
-# the next write. Changes need an owner or admin.
+# the next write. Changes and `scan` need an owner or admin.
 appliku servers ssh-keys list   -t <team_path> --server <server_id>
 appliku servers ssh-keys scan   -t <team_path> --server <server_id>   # importable / will_be_removed lines
 appliku servers ssh-keys add    -t <team_path> --server <server_id> -n laptop \
@@ -616,6 +617,7 @@ appliku servers ssh-keys add    -t <team_path> --server <server_id> -n laptop \
   [--keep-line N --keep-name NAME ...] [--yes]   # scans, shows removed lines, asks
 appliku servers ssh-keys remove -t <team_path> --server <server_id> --key-id <id> [--yes]
 appliku servers ssh-keys status -t <team_path> --server <server_id>   # daily overwrite; daily_check on/off
+# daily_check off: no daily check/overwrite; add/remove still write the whole file
 appliku servers ssh-keys overwrite -t <team_path> --server <server_id> --on|--off \
   [--keep-line N --keep-name NAME ...] [--yes]
 # Keep a found key only when you know its owner; ask the user first. A scan
