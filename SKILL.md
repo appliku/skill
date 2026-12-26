@@ -114,6 +114,8 @@ non-owner.
 ```bash
 appliku apps list --team <team_path>
 appliku apps list --team <team_path> --output json
+# CLI 0.22.0: Runtime column: running, down, unknown, or "-" when Appliku does
+# not check the app (JSON "runtime": "not_checked")
 
 # Create from GitHub or GitLab. Use exactly one positive target ID.
 appliku apps create github owner/repository -t <team_path> -n myapp -b main --server <id>
@@ -429,8 +431,10 @@ aborted it in the queue) or an unknown end status; 3 `--timeout` ended and it
 still runs; 4 the CLI could not read it (API/network error, no token, wrong id);
 130 Ctrl-C; 2 usage. `-o json` prints exactly one object on stdout (`result`,
 `deployment_id`, `app_id`, `number`, `kind`, `status`, `stage`, `git_commit`,
-`error_message`, `cron_update_pending`, `error`, `waited_seconds`); progress is
-on stderr. The timeout counts the time in the queue too. Exit 0 means the
+`error_message`, `cron_update_pending`, `domain_failures`, `error`,
+`waited_seconds`); progress is on stderr. `domain_failures` (CLI 0.22.0) lists
+`{"name", "steps"}` of the domains whose configuration failed; it does not
+change the result or exit code (the table output prints a warning on stderr). The timeout counts the time in the queue too. Exit 0 means the
 deployment finished, not that the app is healthy. Wait for the id that
 `apps deploy` / `apps restart` returned, not for `latest` (another push can
 start a newer deployment). For a move use `apps move status --follow`.
@@ -600,6 +604,22 @@ appliku servers create-upcloud --team <team_path> \
 # --cluster needs a backend with UpCloud cluster nodes. The CLI reads the
 # public API schema first; on an older backend it stops with "This Appliku
 # version cannot add UpCloud servers to a cluster yet. No server was created."
+
+# Server SSH keys (CLI 0.22.0): keys of ONE server, not account keys
+# (`appliku ssh-keys`). Appliku writes the whole authorized_keys file of the
+# app user and the privileged user: a line it does not manage is removed at
+# the next write. Changes need an owner or admin.
+appliku servers ssh-keys list   -t <team_path> --server <server_id>
+appliku servers ssh-keys scan   -t <team_path> --server <server_id>   # importable / will_be_removed lines
+appliku servers ssh-keys add    -t <team_path> --server <server_id> -n laptop \
+  --key-file ~/.ssh/id_ed25519.pub [--target app|privileged] \
+  [--keep-line N --keep-name NAME ...] [--yes]   # scans, shows removed lines, asks
+appliku servers ssh-keys remove -t <team_path> --server <server_id> --key-id <id> [--yes]
+appliku servers ssh-keys status -t <team_path> --server <server_id>   # daily overwrite; daily_check on/off
+appliku servers ssh-keys overwrite -t <team_path> --server <server_id> --on|--off \
+  [--keep-line N --keep-name NAME ...] [--yes]
+# Keep a found key only when you know its owner; ask the user first. A scan
+# runs at most once in 10 s per server.
 ```
 
 ### invites
@@ -844,6 +864,14 @@ client.clusters.delete("my-team", cluster_id=2)
 ```python
 client.servers.list("my-team")
 client.servers.get("my-team", server_id=10)
+
+# Server SSH keys (0.22.0); changes need an owner or admin
+client.servers.list_server_keys("my-team", 10)
+scan = client.servers.scan_server_keys("my-team", 10)   # files, lines, scan_digest
+client.servers.add_server_keys("my-team", 10, [{"name": "laptop", "public_key": "ssh-ed25519 AAAA...", "target": "app"}])
+client.servers.delete_server_key("my-team", 10, key_id=5)
+client.servers.get_ssh_keys("my-team", 10).overwrite   # mode, daily_scan_enabled, last difference
+client.servers.set_ssh_keys_overwrite("my-team", 10, "on", scan_digest=scan.scan_digest)
 
 # Hetzner Cloud provisioning. Requires the team to have a stored Hetzner Cloud
 # token. Server types and locations are pulled live from Hetzner.
