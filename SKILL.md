@@ -152,13 +152,14 @@ appliku apps nginx-logs         --team <team_path> --app <id> --domain example.c
 appliku apps load-balancer-logs --team <team_path> --app <id> --domain example.com --tail 100
 
 # Save and Apply the nginx settings (domain, custom nginx config, ...) without a
-# deployment (CLI after 0.22.0). Writes the nginx config of the app for all its
+# deployment (CLI 0.23.0 or later). Writes the nginx config of the app for all its
 # domains, runs `nginx -t`, reloads nginx; a failed test changes nothing. Waits
-# for the result (--timeout, default 900 s; --no-wait prints only the run ID).
+# for the result (--timeout, default 2700 s; --no-wait prints only the run ID).
 # Exit 1: not applied (test_failed, rolled_back, refused, busy, error, ...),
 # refused by the API (the reason is printed: host nginx, "Update Nginx
-# Configuration on deploy" off, cluster without load balancer), or timeout.
-appliku apps nginx apply  --team <team_path> --app <id> [--no-wait] [--timeout 900] [-o json]
+# Configuration on deploy" off, cluster without load balancer, another operation
+# such as a move runs), or timeout. `status`: same codes, but pending = exit 0.
+appliku apps nginx apply  --team <team_path> --app <id> [--no-wait] [--timeout 2700] [-o json]
 appliku apps nginx status --team <team_path> --app <id> [--run-id <run_id>]   # default: last apply
 
 # Delete an application (CLI 0.19.0). It deletes its databases and the files of
@@ -713,7 +714,7 @@ client.apps.delete("my-team", app_id=42)
 client.apps.deploy("my-team", app_id=42)
 client.apps.restart("my-team", app_id=42)               # no build; {success, deployment_id}
 run_id = client.apps.nginx_apply("my-team", app_id=42)  # Save and Apply; ConflictError = refused
-result = client.apps.nginx_apply_wait("my-team", 42, run_id, timeout=900)  # status, message, ...
+result = client.apps.nginx_apply_wait("my-team", 42, run_id, timeout=2700)  # status, message, ...
 client.apps.nginx_apply_last("my-team", app_id=42)      # last result or None
 client.apps.restart_availability("my-team", app_id=42)  # {available, reason, source_number_id}
 
